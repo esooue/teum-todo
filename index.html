@@ -188,6 +188,38 @@ header>div:first-child{flex:0 0 auto}
 .item.overdue .chk{border-color:var(--danger)}
 .ml li.overdue{color:var(--danger)}
 .ml li.overdue::before{color:var(--danger)}
+/* ---- 컴팩트 정리 ---- */
+html,body{overflow-x:hidden}
+.card{padding:14px}
+form.add{margin-bottom:8px}
+form.add input{height:38px}
+form.add button{height:38px;padding:0 16px}
+.item{padding:6px 2px;gap:8px;align-items:center}
+.chk{width:20px;height:20px;font-size:11px;margin-top:0}
+.txt{line-height:1.4;padding-top:0}
+.acts button{height:26px}
+.acts button.ico{width:26px}
+.empty{padding:16px 0}
+.dh{margin-bottom:8px}
+.c3 .prog{margin-bottom:8px}
+/* 주간: 버튼을 글씨 옆 한 줄로 */
+.col .item{padding:5px 0;gap:6px;align-items:center}
+.col .acts{flex-basis:auto;margin-left:0;opacity:1}
+.col .acts button.ico{width:22px;height:22px}
+@media (hover:hover){
+  .col .item{position:relative}
+  .col .acts{position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--card);padding-left:4px;display:none}
+  .col .item:hover .acts,.col .item:focus-within .acts{display:flex}
+}
+@media (max-width:860px){
+  .three,.week{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){
+  .wrap{padding:10px 10px 60px}
+  .card{padding:12px}
+  .col{padding:8px 10px}
+  .item,.col .item{font-size:14px}
+}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
