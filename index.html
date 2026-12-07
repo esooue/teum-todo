@@ -7,18 +7,16 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#2f5d9a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="teum-todo">
 <style>
 :root{
-  --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --sub:#6b6b70; --line:#e6e4df;
-  --accent:#2f6b4f; --accent-soft:#e6f0ea; --warn:#b4541a; --warn-soft:#fbeee4; --danger:#b3261e;
+  --bg:#f3f4f6; --card:#ffffff; --ink:#1f2125; --sub:#6b6e75; --line:#dfe1e5;
+  --accent:#2f5d9a; --accent-soft:#e7edf6; --warn:#4b4e55; --warn-soft:#eceef1; --danger:#c0392b;
   --r:12px;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#161616;--card:#202020;--ink:#f1f1f1;--sub:#a0a0a5;--line:#333;--accent:#6fbf93;--accent-soft:#1f3329;--warn:#e59a63;--warn-soft:#3a2a1e;--danger:#ff8a80}
-}
+html{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
@@ -115,7 +113,7 @@ ul.list{list-style:none;margin:0;padding:0}
 .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .dn{font-size:13px;font-weight:600}
 .mc.today .dn{color:var(--accent)}
-.dn.sun{color:var(--danger)} .dn.sat{color:#3b6fb6}
+.dn.sun{color:var(--danger)} .dn.sat{color:var(--accent)}
 .cnt{font-size:11px;padding:0 6px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
 .cnt.all{background:var(--accent-soft);color:var(--accent)}
 .ml{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.5}
@@ -178,7 +176,7 @@ header>div:first-child{flex:0 0 auto}
 }
 [data-drag]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .dragghost{position:fixed;z-index:50;pointer-events:none;background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-120%)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .c3.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .dh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:15px}
 .dh b{color:var(--accent)}
@@ -209,7 +207,7 @@ header>div:first-child{flex:0 0 auto}
   <nav class="people" id="people"></nav>
   <div class="bar">
     <div class="seg">
-      <button data-view="day" class="on">3일</button>
+      <button data-view="day" class="on">2일</button>
       <button data-view="week">주간</button>
       <button data-view="month">월간</button>
     </div>
@@ -356,7 +354,7 @@ function itemHTML(it){
 }
 function renderDay(){
   const uid=S.viewing,t=today(),ed=editable();
-  const days=[-1,0,1].map(n=>addDays(S.day,n));
+  const days=[0,1].map(n=>addDays(S.day,n));
   const rel={[addDays(t,-1)]:'어제',[t]:'오늘',[addDays(t,1)]:'내일'};
   let html=uid!==S.me?`<div class="owner-line">${esc(nameOf(uid))}님의 할 일 · ${canEditList(uid)?'관리자 편집':'보기 전용'}</div>`:'';
   html+='<div class="three">';
@@ -422,7 +420,7 @@ function render(){
   const ws=weekStart(S.day);
   const md=parse(S.day);
   document.getElementById('dateLbl').textContent=S.view==='day'
-    ?`${fmtShort(addDays(S.day,-1))} ~ ${fmtShort(addDays(S.day,1))}`
+    ?`${fmtShort(S.day)} ~ ${fmtShort(addDays(S.day,1))}`
     :S.view==='week'?`${fmtShort(ws)} ~ ${fmtShort(addDays(ws,6))}`
     :`${md.getFullYear()}년 ${md.getMonth()+1}월`;
   renderPeople();
