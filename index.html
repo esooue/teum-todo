@@ -273,6 +273,18 @@ form.add button{height:38px;padding:0 16px}
   .memogrid{grid-template-columns:minmax(0,1fr)}
   .seg button{padding:7px 11px}
 }
+.memoadd button{white-space:nowrap;align-self:stretch}
+.memoaddin{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.memoaddin input,.memotitlein{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-weight:700;font-size:14px;width:100%}
+.memotitle{font-weight:700;font-size:15px;padding-bottom:6px;border-bottom:1px solid var(--line);cursor:text;word-break:break-word}
+.memotext s{color:var(--sub)}
+.memo[data-memodrag]{cursor:grab;-webkit-touch-callout:none}
+.memo.dragging{opacity:.4}
+.memo.dropb{box-shadow:-4px 0 0 0 var(--accent)}
+.memo.dropa{box-shadow:4px 0 0 0 var(--accent)}
+@media (max-width:520px){.memo.dropb{box-shadow:0 -4px 0 0 var(--accent)}.memo.dropa{box-shadow:0 4px 0 0 var(--accent)}}
+.strikebtn{margin-left:auto}
+@media (hover:none){.memo[data-memodrag]{-webkit-user-select:none;user-select:none}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -694,8 +706,8 @@ function renderMail(){
   const cats=Object.values(S.mailCats).sort(byOrder);
   const subsOf=id=>Object.values(S.mailSubs).filter(s=>s.catId===id).sort(byOrder);
   let h='<div class="mailwrap">';
-  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류 추가 (예: 초기소통)" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button>추가</button></form>`;
-  if(!cats.length) h+=`<div class="empty">${ad?'위 입력칸에 대분류를 추가해 주세요.':'아직 등록된 메일 문구가 없습니다.'}</div>`;
+  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button>추가</button></form>`;
+  if(!cats.length) h+=`<div class="empty">${ad?'대분류를 추가해 주세요.':'등록된 문구가 없습니다.'}</div>`;
   cats.forEach(c=>{
     const open=S.openCats.has(c.id),subs=subsOf(c.id),ek='cat:'+c.id,editing=S.mEdit===ek;
     h+=`<section class="mcat ${open?'open':''}" data-id="${esc(c.id)}">
@@ -709,7 +721,7 @@ function renderMail(){
       ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(c.title)}'${subs.length?`과 중분류 ${subs.length}개를`:'를'} 삭제할까요? <button class="del solid" data-m="delcatyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
       ${open?`<div class="mbody">${subs.map(subHTML).join('')}
         ${!subs.length&&!ad?'<div class="empty">중분류가 없습니다.</div>':''}
-        ${ad?`<form class="add msubadd" data-mform="sub" data-cat="${esc(c.id)}"><input data-draft="newsub:${esc(c.id)}" placeholder="중분류 추가 (예: 배치도가 안 나왔을 때)" value="${dv('newsub:'+c.id)}" maxlength="80" autocomplete="off"><button>추가</button></form>`:''}
+        ${ad?`<form class="add msubadd" data-mform="sub" data-cat="${esc(c.id)}"><input data-draft="newsub:${esc(c.id)}" placeholder="중분류" value="${dv('newsub:'+c.id)}" maxlength="80" autocomplete="off"><button>추가</button></form>`:''}
       </div>`:''}
     </section>`;
   });
@@ -719,8 +731,8 @@ function subHTML(s){
   const ad=canMail(),open=S.openSubs.has(s.id),ek='sub:'+s.id,editing=S.mEdit===ek;
   if(editing){
     return `<div class="msub open editing" data-id="${esc(s.id)}"><div class="msedit">
-      <input class="minline" data-draft="${ek}:t" value="${dv(ek+':t',s.title)}" placeholder="중분류 이름" maxlength="80">
-      <textarea data-draft="${ek}:b" rows="8" placeholder="메일 초안 내용">${dv(ek+':b',s.body)}</textarea>
+      <input class="minline" data-draft="${ek}:t" value="${dv(ek+':t',s.title)}" placeholder="중분류" maxlength="80">
+      <textarea data-draft="${ek}:b" rows="8" placeholder="내용">${dv(ek+':b',s.body)}</textarea>
       <div class="mbtns"><button class="pri" data-m="savesub">저장</button><button data-m="cancel">취소</button><span class="hint2">Ctrl+Enter 저장 · Esc 취소</span></div>
     </div></div>`;
   }
@@ -730,25 +742,38 @@ function subHTML(s){
     </div>
     ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(s.title)}'를 삭제할까요? <button class="del solid" data-m="delsubyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
     ${open?`<div class="mtext">
-      ${s.body?`<div class="mpre">${esc(s.body)}</div>`:`<div class="empty">${ad?'✏ 버튼을 눌러 메일 초안을 입력해 주세요.':'내용이 없습니다.'}</div>`}
+      ${s.body?`<div class="mpre">${esc(s.body)}</div>`:`<div class="empty">${ad?'✏ 버튼으로 내용을 입력해 주세요.':'내용이 없습니다.'}</div>`}
       ${s.body?`<div class="mbtns"><button class="pri" data-m="copy">복사</button></div>`:''}
     </div>`:''}
   </div>`;
 }
+const memoKey=m=>(typeof m.order==='number')?m.order:-(m.updatedAt||m.createdAt||0);
+const memoList=()=>Object.values(S.memos).sort((a,b)=>memoKey(a)-memoKey(b));
+const fmtMemo=t=>esc(t).replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
 function renderMemo(){
-  const list=Object.values(S.memos).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const list=memoList();
   let h=`<div class="memowrap">
-    <form class="memoadd" data-mform="memo"><textarea data-draft="newmemo" rows="3" placeholder="새 메모를 입력하세요 (Ctrl+Enter로 추가)">${dv('newmemo')}</textarea><button class="pri">추가</button></form>
+    <form class="memoadd" data-mform="memo">
+      <div class="memoaddin">
+        <input data-draft="newmemo:t" placeholder="제목" value="${dv('newmemo:t')}" maxlength="80" autocomplete="off">
+        <textarea data-draft="newmemo" rows="3" placeholder="내용">${dv('newmemo')}</textarea>
+      </div>
+      <button class="pri">추가</button>
+    </form>
     <div class="memogrid">`;
   if(!list.length) h+='<div class="empty">아직 메모가 없습니다.</div>';
   list.forEach(m=>{
     const ek='memo:'+m.id;
     if(S.mEdit===ek){
-      h+=`<div class="memo editing" data-id="${esc(m.id)}"><textarea data-draft="${ek}" rows="6">${dv(ek,m.text)}</textarea>
-        <div class="mbtns"><button class="pri" data-m="savememo">저장</button><button data-m="cancel">취소</button></div></div>`;
+      h+=`<div class="memo editing" data-id="${esc(m.id)}">
+        <input class="memotitlein" data-draft="${ek}:t" placeholder="제목" value="${dv(ek+':t',m.title)}" maxlength="80">
+        <textarea data-draft="${ek}" rows="7" placeholder="내용">${dv(ek,m.text)}</textarea>
+        <div class="mbtns"><button class="pri" data-m="savememo">저장</button><button data-m="cancel">취소</button>
+          <button class="strikebtn" data-m="strike" title="선택한 글자(없으면 커서가 있는 줄)에 취소선"><s>취소선</s></button></div></div>`;
     }else{
-      h+=`<div class="memo" data-id="${esc(m.id)}">
-        <div class="memotext" data-m="editmemo" title="눌러서 수정">${esc(m.text)}</div>
+      h+=`<div class="memo" data-id="${esc(m.id)}" draggable="true" data-memodrag="1">
+        ${m.title?`<div class="memotitle" data-m="editmemo">${esc(m.title)}</div>`:''}
+        ${m.text?`<div class="memotext" data-m="editmemo" title="눌러서 수정">${fmtMemo(m.text)}</div>`:''}
         <div class="memofoot"><span>${fmtStamp(m.updatedAt)}</span><span class="macts"><button class="ico" data-m="copymemo" title="복사">⧉</button><button class="ico" data-m="editmemo" title="수정">${PENCIL}</button><button class="ico" data-m="delmemo" title="삭제">${XICON}</button></span></div>
         ${S.mConfirm===ek?`<div class="menu mconfirm">이 메모를 삭제할까요? <button class="del solid" data-m="delmemoyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
       </div>`;
@@ -756,6 +781,99 @@ function renderMemo(){
   });
   return h+'</div></div>';
 }
+function saveMemo(id){
+  const m=S.memos[id];if(!m) return;
+  const title=(S.drafts['memo:'+id+':t']??m.title??'').trim();
+  const t=(S.drafts['memo:'+id]??m.text??'');
+  if(!title&&!t.trim()){toast('제목이나 내용을 입력해 주세요. 지우려면 ✕를 눌러 주세요.');return}
+  updateDoc(memoRef(id),{title,text:t,updatedAt:Date.now(),order:memoKey(m)}).catch(handleErr);
+  clearDrafts('memo:'+id);S.mEdit=null;render();
+}
+function addMemo(){
+  const title=(S.drafts['newmemo:t']||'').trim(),v=S.drafts.newmemo||'';
+  if(!title&&!v.trim()) return;
+  const list=memoList(),top=list.length?memoKey(list[0])-1:0;
+  const id=newId(),now=Date.now();
+  setDoc(memoRef(id),{title,text:v,createdAt:now,updatedAt:now,order:top}).catch(handleErr);
+  delete S.drafts.newmemo;delete S.drafts['newmemo:t'];S.focusDraft='newmemo:t';render();
+}
+function strikeSelection(){
+  const ta=document.querySelector('.memo.editing textarea');if(!ta) return;
+  let s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;
+  if(s===e){ // 선택이 없으면 커서가 있는 줄 전체
+    s=v.lastIndexOf('\n',s-1)+1;const n=v.indexOf('\n',e);e=n<0?v.length:n;
+  }
+  const seg=v.slice(s,e);if(!seg.trim()) return;
+  const out=/^~~[\s\S]*~~$/.test(seg)?seg.slice(2,-2):'~~'+seg+'~~';
+  ta.value=v.slice(0,s)+out+v.slice(e);
+  S.drafts[ta.dataset.draft]=ta.value;
+  ta.focus();ta.setSelectionRange(s,s+out.length);
+}
+/* 메모 순서 바꾸기: 끌어다 놓기 (PC) / 꾹 눌러 끌기 (휴대폰) */
+function moveMemo(id,targetId,after){
+  if(!id||id===targetId) return;
+  const list=memoList().filter(m=>m.id!==id);
+  let idx=list.findIndex(m=>m.id===targetId);if(idx<0) return;
+  if(after) idx++;
+  const prev=list[idx-1],next=list[idx];
+  let o;
+  if(prev&&next) o=(memoKey(prev)+memoKey(next))/2;
+  else if(prev) o=memoKey(prev)+1;
+  else if(next) o=memoKey(next)-1;
+  else o=0;
+  S.memos[id]={...S.memos[id],order:o};render();
+  updateDoc(memoRef(id),{order:o}).catch(handleErr);
+}
+function memoDropPos(card,x,y){
+  const r=card.getBoundingClientRect();
+  const single=getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length<2;
+  return single?(y>r.top+r.height/2):(x>r.left+r.width/2);
+}
+function clearMemoDrop(){document.querySelectorAll('.memo.dropb,.memo.dropa,.memo.dragging').forEach(x=>x.classList.remove('dropb','dropa','dragging'))}
+let memoDragId=null;
+main.addEventListener('dragstart',e=>{
+  const c=e.target.closest&&e.target.closest('[data-memodrag]');if(!c) return;
+  memoDragId=c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',memoDragId)}catch(_){}
+  c.classList.add('dragging');
+});
+main.addEventListener('dragover',e=>{
+  if(!memoDragId) return;const c=e.target.closest('.memo[data-id]');if(!c||c.dataset.id===memoDragId) return;
+  e.preventDefault();const a=memoDropPos(c,e.clientX,e.clientY);
+  document.querySelectorAll('.memo.dropb,.memo.dropa').forEach(x=>{if(x!==c) x.classList.remove('dropb','dropa')});
+  c.classList.toggle('dropa',a);c.classList.toggle('dropb',!a);
+});
+main.addEventListener('drop',e=>{
+  if(!memoDragId) return;const c=e.target.closest('.memo[data-id]');
+  e.preventDefault();const id=memoDragId;memoDragId=null;
+  if(c){const a=memoDropPos(c,e.clientX,e.clientY);clearMemoDrop();moveMemo(id,c.dataset.id,a)}else clearMemoDrop();
+});
+main.addEventListener('dragend',()=>{memoDragId=null;clearMemoDrop()});
+let mt=null,mghost=null;
+function endMemoTouch(){if(mt) clearTimeout(mt.timer);mghost?.remove();mghost=null;clearMemoDrop();mt=null}
+main.addEventListener('touchstart',e=>{
+  const c=e.target.closest('[data-memodrag]');if(!c||e.touches.length>1||e.target.closest('button')) return;
+  const t=e.touches[0];mt={c,id:c.dataset.id,x:t.clientX,y:t.clientY,active:false};
+  mt.timer=setTimeout(()=>{if(!mt) return;mt.active=true;c.classList.add('dragging');
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+    mghost=document.createElement('div');mghost.className='dragghost';
+    mghost.textContent=(S.memos[mt.id]?.title||S.memos[mt.id]?.text||'메모').slice(0,30);
+    mghost.style.left=mt.x+'px';mghost.style.top=mt.y+'px';document.body.appendChild(mghost)},400);
+},{passive:true});
+main.addEventListener('touchmove',e=>{
+  if(!mt) return;const t=e.touches[0];
+  if(!mt.active){if(Math.hypot(t.clientX-mt.x,t.clientY-mt.y)>10) endMemoTouch();return}
+  e.preventDefault();mt.x=t.clientX;mt.y=t.clientY;mghost.style.left=t.clientX+'px';mghost.style.top=t.clientY+'px';
+  if(t.clientY<70) window.scrollBy(0,-14);else if(t.clientY>innerHeight-70) window.scrollBy(0,14);
+  const c=document.elementFromPoint(t.clientX,t.clientY)?.closest('.memo[data-id]');
+  document.querySelectorAll('.memo.dropb,.memo.dropa').forEach(x=>{if(x!==c) x.classList.remove('dropb','dropa')});
+  if(c&&c.dataset.id!==mt.id){const a=memoDropPos(c,t.clientX,t.clientY);c.classList.toggle('dropa',a);c.classList.toggle('dropb',!a);mt.target=c.dataset.id;mt.after=a}else mt.target=null;
+},{passive:false});
+main.addEventListener('touchend',e=>{
+  if(!mt) return;
+  if(mt.active){e.preventDefault();const {id,target,after}=mt;endMemoTouch();if(target){mt=null;moveMemo(id,target,after)}}
+  else endMemoTouch();
+});
+main.addEventListener('touchcancel',endMemoTouch);
 
 async function copyText(t){
   try{await navigator.clipboard.writeText(t)}
@@ -774,12 +892,6 @@ function saveSub(id){
   updateDoc(doc(fs,'mailSubs',id),{title:t,body:b}).catch(handleErr);
   clearDrafts('sub:'+id);S.mEdit=null;S.openSubs.add(id);render();
 }
-function saveMemo(id){
-  const t=(S.drafts['memo:'+id]??S.memos[id]?.text??'');
-  if(!t.trim()){toast('내용이 비어 있습니다. 지우려면 ✕를 눌러 주세요.');return}
-  updateDoc(memoRef(id),{text:t,updatedAt:Date.now()}).catch(handleErr);
-  clearDrafts('memo:'+id);S.mEdit=null;render();
-}
 
 main.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k) S.drafts[k]=e.target.value});
 main.addEventListener('submit',e=>{
@@ -796,9 +908,7 @@ main.addEventListener('submit',e=>{
     delete S.drafts[k];S.openSubs.add(id);S.mailSubs[id]={id,catId:cat,title:v,body:'',order:Date.now()};
     startEdit('sub:'+id,'sub:'+id+':b');
   }else if(kind==='memo'){
-    const v=S.drafts.newmemo||'';if(!v.trim()) return;
-    const id=newId(),now=Date.now();setDoc(memoRef(id),{text:v,createdAt:now,updatedAt:now}).catch(handleErr);
-    delete S.drafts.newmemo;S.focusDraft='newmemo';render();
+    addMemo();
   }
 },true);
 main.addEventListener('keydown',e=>{
@@ -807,11 +917,12 @@ main.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
     e.preventDefault();
     if(k==='newmemo'){e.target.form.requestSubmit();return}
-    if(k.startsWith('memo:')) return saveMemo(k.slice(5));
+    if(k.startsWith('memo:')) return saveMemo(k.split(':')[1]);
     if(k.startsWith('sub:')) return saveSub(k.split(':')[1]);
   }
   if(e.key==='Enter'&&e.target.tagName==='INPUT'&&k.startsWith('cat:')){e.preventDefault();main.querySelector('[data-m="savecat"]')?.click()}
   if(e.key==='Enter'&&e.target.tagName==='INPUT'&&/^sub:.*:t$/.test(k)){e.preventDefault();saveSub(k.split(':')[1])}
+  if(e.key==='Enter'&&e.target.tagName==='INPUT'&&/^memo:.*:t$/.test(k)){e.preventDefault();saveMemo(k.split(':')[1])}
 });
 main.addEventListener('click',e=>{
   if(S.view!=='mail'&&S.view!=='memo') return;
@@ -837,6 +948,7 @@ main.addEventListener('click',e=>{
     case 'copy':copyText(S.mailSubs[sid]?.body||'');break;
     case 'editmemo':startEdit('memo:'+mid);break;
     case 'savememo':saveMemo(mid);break;
+    case 'strike':strikeSelection();break;
     case 'copymemo':copyText(S.memos[mid]?.text||'');break;
     case 'delmemo':S.mConfirm='memo:'+mid;S.mEdit=null;render();break;
     case 'delmemoyes':deleteDoc(memoRef(mid)).catch(handleErr);S.mConfirm=null;toast('삭제했습니다.');render();break;
