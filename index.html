@@ -285,6 +285,10 @@ form.add button{height:38px;padding:0 16px}
 @media (max-width:520px){.memo.dropb{box-shadow:0 -4px 0 0 var(--accent)}.memo.dropa{box-shadow:0 4px 0 0 var(--accent)}}
 .strikebtn{margin-left:auto}
 @media (hover:none){.memo[data-memodrag]{-webkit-user-select:none;user-select:none}}
+.memotop{display:flex;justify-content:flex-end;margin-bottom:10px}
+.plusbtn{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(47,93,154,.3)}
+.plusbtn:hover{filter:brightness(1.1)}
+form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -706,7 +710,7 @@ function renderMail(){
   const cats=Object.values(S.mailCats).sort(byOrder);
   const subsOf=id=>Object.values(S.mailSubs).filter(s=>s.catId===id).sort(byOrder);
   let h='<div class="mailwrap">';
-  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button>추가</button></form>`;
+  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button class="plusin" title="대분류 추가" aria-label="대분류 추가">${PLUS}</button></form>`;
   if(!cats.length) h+=`<div class="empty">${ad?'대분류를 추가해 주세요.':'등록된 문구가 없습니다.'}</div>`;
   cats.forEach(c=>{
     const open=S.openCats.has(c.id),subs=subsOf(c.id),ek='cat:'+c.id,editing=S.mEdit===ek;
@@ -721,7 +725,7 @@ function renderMail(){
       ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(c.title)}'${subs.length?`과 중분류 ${subs.length}개를`:'를'} 삭제할까요? <button class="del solid" data-m="delcatyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
       ${open?`<div class="mbody">${subs.map(subHTML).join('')}
         ${!subs.length&&!ad?'<div class="empty">중분류가 없습니다.</div>':''}
-        ${ad?`<form class="add msubadd" data-mform="sub" data-cat="${esc(c.id)}"><input data-draft="newsub:${esc(c.id)}" placeholder="중분류" value="${dv('newsub:'+c.id)}" maxlength="80" autocomplete="off"><button>추가</button></form>`:''}
+        ${ad?`<form class="add msubadd" data-mform="sub" data-cat="${esc(c.id)}"><input data-draft="newsub:${esc(c.id)}" placeholder="중분류" value="${dv('newsub:'+c.id)}" maxlength="80" autocomplete="off"><button class="plusin" title="중분류 추가" aria-label="중분류 추가">${PLUS}</button></form>`:''}
       </div>`:''}
     </section>`;
   });
@@ -747,21 +751,18 @@ function subHTML(s){
     </div>`:''}
   </div>`;
 }
+const PLUS='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const memoKey=m=>(typeof m.order==='number')?m.order:-(m.updatedAt||m.createdAt||0);
 const memoList=()=>Object.values(S.memos).sort((a,b)=>memoKey(a)-memoKey(b));
 const fmtMemo=t=>esc(t).replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
 function renderMemo(){
   const list=memoList();
   let h=`<div class="memowrap">
-    <form class="memoadd" data-mform="memo">
-      <div class="memoaddin">
-        <input data-draft="newmemo:t" placeholder="제목" value="${dv('newmemo:t')}" maxlength="80" autocomplete="off">
-        <textarea data-draft="newmemo" rows="3" placeholder="내용">${dv('newmemo')}</textarea>
-      </div>
-      <button class="pri">추가</button>
-    </form>
+    <div class="memotop"><button class="plusbtn" data-m="newmemo" title="새 메모" aria-label="새 메모">${PLUS}</button></div>
     <div class="memogrid">`;
-  if(!list.length) h+='<div class="empty">아직 메모가 없습니다.</div>';
+  const isNew=S.mEdit==='memo:new';
+  if(isNew) list.unshift({id:'new',title:'',text:''});
+  if(!list.length) h+='<div class="empty">+ 버튼을 눌러 메모를 추가해 주세요.</div>';
   list.forEach(m=>{
     const ek='memo:'+m.id;
     if(S.mEdit===ek){
@@ -782,6 +783,14 @@ function renderMemo(){
   return h+'</div></div>';
 }
 function saveMemo(id){
+  if(id==='new'){
+    const title=(S.drafts['memo:new:t']||'').trim(),v=S.drafts['memo:new']||'';
+    if(!title&&!v.trim()){cancelEdit();return}
+    const list=memoList(),top=list.length?memoKey(list[0])-1:0,nid=newId(),now=Date.now();
+    setDoc(memoRef(nid),{title,text:v,createdAt:now,updatedAt:now,order:top}).catch(handleErr);
+    S.memos[nid]={id:nid,title,text:v,createdAt:now,updatedAt:now,order:top};
+    clearDrafts('memo:new');S.mEdit=null;render();return;
+  }
   const m=S.memos[id];if(!m) return;
   const title=(S.drafts['memo:'+id+':t']??m.title??'').trim();
   const t=(S.drafts['memo:'+id]??m.text??'');
@@ -948,6 +957,7 @@ main.addEventListener('click',e=>{
     case 'copy':copyText(S.mailSubs[sid]?.body||'');break;
     case 'editmemo':startEdit('memo:'+mid);break;
     case 'savememo':saveMemo(mid);break;
+    case 'newmemo':startEdit('memo:new','memo:new:t');break;
     case 'strike':strikeSelection();break;
     case 'copymemo':copyText(S.memos[mid]?.text||'');break;
     case 'delmemo':S.mConfirm='memo:'+mid;S.mEdit=null;render();break;
