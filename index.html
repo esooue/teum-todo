@@ -286,7 +286,9 @@ form.add button{height:38px;padding:0 16px}
 .strikebtn{margin-left:auto}
 @media (hover:none){.memo[data-memodrag]{-webkit-user-select:none;user-select:none}}
 .memotop{display:flex;justify-content:flex-end;margin:-4px 0 8px}
-.plusbtn{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(47,93,154,.3)}
+.plusbtn{width:38px;height:38px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:0 0 auto}
+.plusbtn[hidden]{display:none}
+.bar.tools{flex-direction:row;align-items:center;justify-content:space-between}
 .plusbtn:hover{filter:brightness(1.1)}
 form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
 .segs{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -329,6 +331,7 @@ form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
       <button class="ibtn" id="next" aria-label="다음">›</button>
       <button class="tbtn" id="goToday">오늘</button>
     </div>
+    <button class="plusbtn" id="toolPlus" hidden title="추가" aria-label="추가"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <main id="main"></main>
   </div>
@@ -538,6 +541,9 @@ function render(){
     :`${md.getFullYear()}년 ${md.getMonth()+1}월`;
   renderPeople();
   const tools=S.view==='mail'||S.view==='memo';
+  document.querySelector('.datenav').style.display=tools?'none':'';
+  document.querySelector('.bar').classList.toggle('tools',tools);
+  document.getElementById('toolPlus').hidden=!tools||(S.view==='mail'&&!canMail());
   if(tools){
     const af=document.activeElement,dk=af&&af.dataset&&af.dataset.draft;
     let sel=null;try{sel=dk?[af.selectionStart,af.selectionEnd]:null}catch(_){}
@@ -574,6 +580,10 @@ document.getElementById('people').addEventListener('click',e=>{
   S.viewing=b.dataset.person;S.openMenu=null;S.addingDay=null;render();
 });
 const main=document.getElementById('main');
+document.getElementById('toolPlus').onclick=()=>{
+  if(S.view==='mail'){startEdit('cat:new');setTimeout(()=>document.querySelector('[data-draft="cat:new"]')?.scrollIntoView({block:'center'}),0)}
+  else if(S.view==='memo') startEdit('memo:new','memo:new:t');
+};
 main.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target,inp=f.querySelector('input');
@@ -716,8 +726,7 @@ function renderMail(){
   const cats=Object.values(S.mailCats).sort(byOrder);
   const subsOf=id=>Object.values(S.mailSubs).filter(s=>s.catId===id).sort(byOrder);
   let h='<div class="mailwrap">';
-  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button class="plusin" title="대분류 추가" aria-label="대분류 추가">${PLUS}</button></form>`;
-  if(!cats.length) h+=`<div class="empty">${ad?'대분류를 추가해 주세요.':'등록된 문구가 없습니다.'}</div>`;
+  if(!cats.length&&S.mEdit!=='cat:new') h+=`<div class="empty">${ad?'+ 버튼으로 대분류를 추가해 주세요.':'등록된 문구가 없습니다.'}</div>`;
   cats.forEach(c=>{
     const open=S.openCats.has(c.id),subs=subsOf(c.id),ek='cat:'+c.id,editing=S.mEdit===ek;
     h+=`<section class="mcat ${open?'open':''}" data-id="${esc(c.id)}">
@@ -735,6 +744,8 @@ function renderMail(){
       </div>`:''}
     </section>`;
   });
+  if(S.mEdit==='cat:new') h+=`<section class="mcat open" data-id="new"><div class="mhead"><span class="caret">▸</span>
+    <input class="minline" data-draft="cat:new" placeholder="대분류" value="${dv('cat:new')}" maxlength="60"><button class="pri" data-m="savecat">저장</button><button data-m="cancel">취소</button></div></section>`;
   return h+'</div>';
 }
 function subHTML(s){
@@ -764,7 +775,6 @@ const fmtMemo=t=>esc(t).replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
 function renderMemo(){
   const list=memoList();
   let h=`<div class="memowrap">
-    <div class="memotop"><button class="plusbtn" data-m="newmemo" title="새 메모" aria-label="새 메모">${PLUS}</button></div>
     <div class="memogrid">`;
   const isNew=S.mEdit==='memo:new';
   if(isNew) list.unshift({id:'new',title:'',text:''});
@@ -951,7 +961,11 @@ main.addEventListener('click',e=>{
     case 'togglesub':S.openSubs.has(sid)?S.openSubs.delete(sid):S.openSubs.add(sid);render();break;
     case 'cancel':cancelEdit();break;
     case 'editcat':startEdit('cat:'+cid);break;
-    case 'savecat':{const v=(S.drafts['cat:'+cid]??S.mailCats[cid]?.title??'').trim();if(!v) return;
+    case 'savecat':{
+      if(cid==='new'){const v=(S.drafts['cat:new']||'').trim();if(!v){cancelEdit();return}
+        const id=newId(),o=Date.now();setDoc(doc(fs,'mailCats',id),{title:v,order:o}).catch(handleErr);
+        S.mailCats[id]={id,title:v,order:o};S.openCats.add(id);clearDrafts('cat:new');S.mEdit=null;S.focusDraft='newsub:'+id;render();break}
+      const v=(S.drafts['cat:'+cid]??S.mailCats[cid]?.title??'').trim();if(!v) return;
       updateDoc(doc(fs,'mailCats',cid),{title:v}).catch(handleErr);clearDrafts('cat:'+cid);S.mEdit=null;render();break}
     case 'delcat':S.mConfirm='cat:'+cid;S.mEdit=null;render();break;
     case 'delcatyes':{Object.values(S.mailSubs).filter(s=>s.catId===cid).forEach(s=>deleteDoc(doc(fs,'mailSubs',s.id)).catch(handleErr));
