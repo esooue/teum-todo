@@ -296,6 +296,16 @@ form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
 .seg2 button{display:inline-flex;align-items:center;gap:5px}
 .seg2 button.on{background:var(--ink);color:#fff}
 @media (max-width:520px){.segs{gap:8px;align-self:flex-start}}
+.fmtbtns{margin-left:auto;display:flex;gap:6px}
+.memotext b{font-weight:700;color:var(--ink)}
+.mhead[data-mdrag],.mshead[data-mdrag]{cursor:grab}
+.mcat.dragging,.msub.dragging{opacity:.4}
+.mcat.dropb{box-shadow:0 -3px 0 0 var(--accent)}
+.mcat.dropa{box-shadow:0 3px 0 0 var(--accent)}
+.mcat.dropin{outline:2px dashed var(--accent);outline-offset:-2px}
+.msub.dropb{box-shadow:inset 0 3px 0 0 var(--accent)}
+.msub.dropa{box-shadow:inset 0 -3px 0 0 var(--accent)}
+@media (hover:none){.mhead[data-mdrag],.mshead[data-mdrag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -730,7 +740,7 @@ function renderMail(){
   cats.forEach(c=>{
     const open=S.openCats.has(c.id),subs=subsOf(c.id),ek='cat:'+c.id,editing=S.mEdit===ek;
     h+=`<section class="mcat ${open?'open':''}" data-id="${esc(c.id)}">
-      <div class="mhead" data-m="togglecat">
+      <div class="mhead" data-m="togglecat" ${ad&&!editing?`draggable="true" data-mdrag="cat" data-id="${esc(c.id)}"`:''}>
         <span class="caret">▸</span>
         ${editing
           ?`<input class="minline" data-draft="${ek}" value="${dv(ek,c.title)}" maxlength="60"><button class="pri" data-m="savecat">저장</button><button data-m="cancel">취소</button>`
@@ -758,7 +768,7 @@ function subHTML(s){
     </div></div>`;
   }
   return `<div class="msub ${open?'open':''}" data-id="${esc(s.id)}">
-    <div class="mshead" data-m="togglesub"><span class="caret">▸</span><span class="mst">${esc(s.title)}</span>
+    <div class="mshead" data-m="togglesub" ${ad?`draggable="true" data-mdrag="sub" data-id="${esc(s.id)}"`:''}><span class="caret">▸</span><span class="mst">${esc(s.title)}</span>
       ${ad?`<span class="macts"><button class="ico" data-m="editsub" title="수정">${PENCIL}</button><button class="ico" data-m="delsub" title="삭제">${XICON}</button></span>`:''}
     </div>
     ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(s.title)}'를 삭제할까요? <button class="del solid" data-m="delsubyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
@@ -771,7 +781,7 @@ function subHTML(s){
 const PLUS='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const memoKey=m=>(typeof m.order==='number')?m.order:-(m.updatedAt||m.createdAt||0);
 const memoList=()=>Object.values(S.memos).sort((a,b)=>memoKey(a)-memoKey(b));
-const fmtMemo=t=>esc(t).replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
+const fmtMemo=t=>esc(t).replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>').replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
 function renderMemo(){
   const list=memoList();
   let h=`<div class="memowrap">
@@ -786,7 +796,7 @@ function renderMemo(){
         <input class="memotitlein" data-draft="${ek}:t" placeholder="제목" value="${dv(ek+':t',m.title)}" maxlength="80">
         <textarea data-draft="${ek}" rows="7" placeholder="내용">${dv(ek,m.text)}</textarea>
         <div class="mbtns"><button class="pri" data-m="savememo">저장</button><button data-m="cancel">취소</button>
-          <button class="strikebtn" data-m="strike" title="선택한 글자(없으면 커서가 있는 줄)에 취소선"><s>취소선</s></button></div></div>`;
+          <span class="fmtbtns"><button data-m="bold" title="선택한 글자(없으면 커서가 있는 줄)를 굵게"><b>굵게</b></button><button data-m="strike" title="선택한 글자(없으면 커서가 있는 줄)에 취소선"><s>취소선</s></button></span></div></div>`;
     }else{
       h+=`<div class="memo" data-id="${esc(m.id)}" draggable="true" data-memodrag="1">
         ${m.title?`<div class="memotitle" data-m="editmemo">${esc(m.title)}</div>`:''}
@@ -821,6 +831,16 @@ function addMemo(){
   const id=newId(),now=Date.now();
   setDoc(memoRef(id),{title,text:v,createdAt:now,updatedAt:now,order:top}).catch(handleErr);
   delete S.drafts.newmemo;delete S.drafts['newmemo:t'];S.focusDraft='newmemo:t';render();
+}
+function wrapSelection(mk){
+  const ta=document.querySelector('.memo.editing textarea');if(!ta) return;
+  let s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;
+  if(s===e){s=v.lastIndexOf('\n',s-1)+1;const n=v.indexOf('\n',e);e=n<0?v.length:n}
+  const seg=v.slice(s,e);if(!seg.trim()) return;
+  const L=mk.length,has=seg.length>=2*L&&seg.startsWith(mk)&&seg.endsWith(mk);
+  const out=has?seg.slice(L,-L):mk+seg+mk;
+  ta.value=v.slice(0,s)+out+v.slice(e);S.drafts[ta.dataset.draft]=ta.value;
+  ta.focus();ta.setSelectionRange(s,s+out.length);
 }
 function strikeSelection(){
   const ta=document.querySelector('.memo.editing textarea');if(!ta) return;
@@ -978,7 +998,8 @@ main.addEventListener('click',e=>{
     case 'editmemo':startEdit('memo:'+mid);break;
     case 'savememo':saveMemo(mid);break;
     case 'newmemo':startEdit('memo:new','memo:new:t');break;
-    case 'strike':strikeSelection();break;
+    case 'strike':wrapSelection('~~');break;
+    case 'bold':wrapSelection('**');break;
     case 'copymemo':copyText(S.memos[mid]?.text||'');break;
     case 'delmemo':S.mConfirm='memo:'+mid;S.mEdit=null;render();break;
     case 'delmemoyes':deleteDoc(memoRef(mid)).catch(handleErr);S.mConfirm=null;toast('삭제했습니다.');render();break;
@@ -991,6 +1012,96 @@ function subscribeMailMemo(){
   onSnapshot(collection(fs,'mailSubs'),s=>{S.mailSubs=toMap(s);rer()},e=>console.error(e));
   onSnapshot(collection(fs,'memos',S.me,'items'),s=>{S.memos=toMap(s);rer()},e=>console.error(e));
 }
+
+/* 메일 순서 바꾸기: 대분류·중분류 끌어다 놓기 (PC) / 꾹 눌러 끌기 (휴대폰) */
+function reorderKey(list,idx){ // idx 위치에 들어갈 order 값
+  const prev=list[idx-1],next=list[idx];
+  if(prev&&next) return ((prev.order||0)+(next.order||0))/2;
+  if(prev) return (prev.order||0)+1;
+  if(next) return (next.order||0)-1;
+  return Date.now();
+}
+function moveMail(kind,id,targetEl,after){
+  if(!canMail()) return;
+  if(kind==='cat'){
+    const tid=targetEl.dataset.id;if(tid===id||tid==='new') return;
+    const list=Object.values(S.mailCats).filter(c=>c.id!==id).sort(byOrder);
+    let idx=list.findIndex(c=>c.id===tid);if(idx<0) return;if(after) idx++;
+    const o=reorderKey(list,idx);
+    S.mailCats[id]={...S.mailCats[id],order:o};render();
+    updateDoc(doc(fs,'mailCats',id),{order:o}).catch(handleErr);
+  }else{
+    let catId,list,idx;
+    if(targetEl.classList.contains('msub')){
+      const tid=targetEl.dataset.id;if(tid===id) return;
+      catId=S.mailSubs[tid]?.catId;
+      list=Object.values(S.mailSubs).filter(x=>x.catId===catId&&x.id!==id).sort(byOrder);
+      idx=list.findIndex(x=>x.id===tid);if(idx<0) return;if(after) idx++;
+    }else{ // 대분류 머리에 놓으면 그 대분류의 맨 끝으로
+      catId=targetEl.dataset.id;if(!catId||catId==='new') return;
+      list=Object.values(S.mailSubs).filter(x=>x.catId===catId&&x.id!==id).sort(byOrder);idx=list.length;
+    }
+    const o=reorderKey(list,idx);
+    S.mailSubs[id]={...S.mailSubs[id],catId,order:o};S.openCats.add(catId);render();
+    updateDoc(doc(fs,'mailSubs',id),{catId,order:o}).catch(handleErr);
+  }
+}
+function mailDropTarget(el,kind){
+  if(!el) return null;
+  if(kind==='cat') return el.closest('.mcat[data-id]');
+  return el.closest('.msub[data-id]')||el.closest('.mcat[data-id]');
+}
+function clearMailDrop(){document.querySelectorAll('.mcat.dropb,.mcat.dropa,.msub.dropb,.msub.dropa,.mcat.dropin,.dragging').forEach(x=>x.classList.remove('dropb','dropa','dropin','dragging'))}
+function markMailDrop(t,kind,y){
+  document.querySelectorAll('.dropb,.dropa,.dropin').forEach(x=>{if(x!==t) x.classList.remove('dropb','dropa','dropin')});
+  if(!t) return null;
+  if(kind==='sub'&&t.classList.contains('mcat')){t.classList.add('dropin');return {t,after:true}}
+  const r=t.getBoundingClientRect(),a=y>r.top+r.height/2;
+  t.classList.toggle('dropa',a);t.classList.toggle('dropb',!a);return {t,after:a};
+}
+let mdrag=null;
+main.addEventListener('dragstart',e=>{
+  const el=e.target.closest&&e.target.closest('[data-mdrag]');if(!el||!canMail()) return;
+  mdrag={kind:el.dataset.mdrag,id:el.dataset.id};
+  e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',mdrag.id)}catch(_){}
+  el.parentElement.classList.add('dragging');e.stopPropagation();
+});
+main.addEventListener('dragover',e=>{
+  if(!mdrag) return;const t=mailDropTarget(e.target,mdrag.kind);
+  if(!t||t.dataset.id===mdrag.id) return;
+  e.preventDefault();mdrag.drop=markMailDrop(t,mdrag.kind,e.clientY);
+});
+main.addEventListener('drop',e=>{
+  if(!mdrag) return;e.preventDefault();
+  const {kind,id,drop}=mdrag;mdrag=null;clearMailDrop();
+  if(drop) moveMail(kind,id,drop.t,drop.after);
+});
+main.addEventListener('dragend',()=>{mdrag=null;clearMailDrop()});
+let mtouch=null,mtghost=null;
+function endMailTouch(){if(mtouch) clearTimeout(mtouch.timer);mtghost?.remove();mtghost=null;clearMailDrop();mtouch=null}
+main.addEventListener('touchstart',e=>{
+  const el=e.target.closest('[data-mdrag]');if(!el||!canMail()||e.touches.length>1||e.target.closest('button,input,textarea')) return;
+  const t=e.touches[0];mtouch={el,kind:el.dataset.mdrag,id:el.dataset.id,x:t.clientX,y:t.clientY,active:false};
+  mtouch.timer=setTimeout(()=>{if(!mtouch) return;mtouch.active=true;el.parentElement.classList.add('dragging');
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+    const src=mtouch.kind==='cat'?S.mailCats[mtouch.id]:S.mailSubs[mtouch.id];
+    mtghost=document.createElement('div');mtghost.className='dragghost';mtghost.textContent=src?.title||'';
+    mtghost.style.left=mtouch.x+'px';mtghost.style.top=mtouch.y+'px';document.body.appendChild(mtghost)},400);
+},{passive:true});
+main.addEventListener('touchmove',e=>{
+  if(!mtouch) return;const t=e.touches[0];
+  if(!mtouch.active){if(Math.hypot(t.clientX-mtouch.x,t.clientY-mtouch.y)>10) endMailTouch();return}
+  e.preventDefault();mtghost.style.left=t.clientX+'px';mtghost.style.top=t.clientY+'px';
+  if(t.clientY<70) window.scrollBy(0,-14);else if(t.clientY>innerHeight-70) window.scrollBy(0,14);
+  const tgt=mailDropTarget(document.elementFromPoint(t.clientX,t.clientY),mtouch.kind);
+  mtouch.drop=(tgt&&tgt.dataset.id!==mtouch.id)?markMailDrop(tgt,mtouch.kind,t.clientY):markMailDrop(null);
+},{passive:false});
+main.addEventListener('touchend',e=>{
+  if(!mtouch) return;
+  if(mtouch.active){e.preventDefault();const {kind,id,drop}=mtouch;endMailTouch();if(drop) moveMail(kind,id,drop.t,drop.after)}
+  else endMailTouch();
+});
+main.addEventListener('touchcancel',endMailTouch);
 
 /* 자정이 지나거나 다시 화면을 열면 날짜 갱신 + 자동 넘김 */
 function checkDayChange(){
