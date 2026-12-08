@@ -323,7 +323,7 @@ function effDate(it){return it.date}
 function itemsOf(uid){return Object.values(S.items[uid]||{})}
 function itemsOn(uid,day){
   return itemsOf(uid).filter(it=>effDate(it)===day)
-    .sort((a,b)=>(a.done-b.done)||((a.createdAt||0)-(b.createdAt||0)));
+    .sort((a,b)=>(a.done-b.done)||String(a.title||'').localeCompare(String(b.title||''),'ko',{numeric:true,sensitivity:'base'})||((a.createdAt||0)-(b.createdAt||0)));
 }
 const isOverdue=it=>!it.done && it.date<today();
 function badgeOf(){return ''}
