@@ -261,8 +261,8 @@ form.add button{height:38px;padding:0 16px}
 .mconfirm{margin:0 14px 10px}
 .memoadd{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
 .memoadd button{padding:0 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
-.memogrid{column-width:300px;column-gap:10px}
-.memogrid>.memo,.memogrid>.empty{break-inside:avoid;margin-bottom:10px}
+.memogrid{display:grid;gap:10px;align-items:start}
+.memocol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .memo{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .memo.editing{border-color:var(--accent)}
 .memotext{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.55;cursor:text;min-height:20px}
@@ -271,7 +271,7 @@ form.add button{height:38px;padding:0 16px}
 @media (max-width:520px){
   .mbody{padding:0 10px 10px 22px}
   .mtext{padding-left:0}
-  .memogrid{column-count:1}
+
   .seg button{padding:7px 11px}
 }
 .memoadd button{white-space:nowrap;align-self:stretch}
@@ -281,9 +281,8 @@ form.add button{height:38px;padding:0 16px}
 .memotext s{color:var(--sub)}
 .memo[data-memodrag]{cursor:grab;-webkit-touch-callout:none}
 .memo.dragging{opacity:.4}
-.memo.dropb{box-shadow:-4px 0 0 0 var(--accent)}
-.memo.dropa{box-shadow:4px 0 0 0 var(--accent)}
-@media (max-width:520px){.memo.dropb{box-shadow:0 -4px 0 0 var(--accent)}.memo.dropa{box-shadow:0 4px 0 0 var(--accent)}}
+.memo.dropb{box-shadow:0 -4px 0 0 var(--accent)}
+.memo.dropa{box-shadow:0 4px 0 0 var(--accent)}
 .strikebtn{margin-left:auto}
 @media (hover:none){.memo[data-memodrag]{-webkit-user-select:none;user-select:none}}
 .memotop{display:flex;justify-content:flex-end;margin:-4px 0 8px}
@@ -785,12 +784,13 @@ const memoList=()=>Object.values(S.memos).sort((a,b)=>memoKey(a)-memoKey(b));
 const fmtMemo=t=>esc(t).replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>').replace(/~~([\s\S]+?)~~/g,'<s>$1</s>');
 function renderMemo(){
   const list=memoList();
-  let h=`<div class="memowrap">
-    <div class="memogrid">`;
+  let h='';
   const isNew=S.mEdit==='memo:new';
   if(isNew) list.unshift({id:'new',title:'',text:''});
-  if(!list.length) h+='<div class="empty">+ 버튼을 눌러 메모를 추가해 주세요.</div>';
+  if(!list.length) return '<div class="memowrap"><div class="empty">+ 버튼을 눌러 메모를 추가해 주세요.</div></div>';
+  const cards=[];
   list.forEach(m=>{
+    let h='';
     const ek='memo:'+m.id;
     if(S.mEdit===ek){
       h+=`<div class="memo editing" data-id="${esc(m.id)}">
@@ -806,9 +806,16 @@ function renderMemo(){
         ${S.mConfirm===ek?`<div class="menu mconfirm">이 메모를 삭제할까요? <button class="del solid" data-m="delmemoyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
       </div>`;
     }
+    cards.push(h);
   });
-  return h+'</div></div>';
+  // 화면 폭에 맞춰 열 개수를 정하고, 왼쪽→오른쪽 순서로 나눠 담기
+  const W=document.getElementById('main').clientWidth||1000,G=10;
+  const n=Math.max(1,Math.min(cards.length,Math.floor((W+G)/(280+G))));
+  const cols=Array.from({length:n},()=>[]);
+  cards.forEach((c,i)=>cols[i%n].push(c));
+  return `<div class="memowrap"><div class="memogrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${cols.map(c=>`<div class="memocol">${c.join('')}</div>`).join('')}</div></div>`;
 }
+let memoRsz=null;window.addEventListener('resize',()=>{if(S.view!=='memo') return;clearTimeout(memoRsz);memoRsz=setTimeout(()=>{if(!S.mEdit) render()},150)});
 function saveMemo(id){
   if(id==='new'){
     const title=(S.drafts['memo:new:t']||'').trim(),v=S.drafts['memo:new']||'';
@@ -872,7 +879,7 @@ function moveMemo(id,targetId,after){
 }
 function memoDropPos(card,x,y){
   const r=card.getBoundingClientRect();
-  const single=getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length<2;
+  const single=true; // 각 열 안에서는 위/아래로 판단
   return single?(y>r.top+r.height/2):(x>r.left+r.width/2);
 }
 function clearMemoDrop(){document.querySelectorAll('.memo.dropb,.memo.dropa,.memo.dragging').forEach(x=>x.classList.remove('dropb','dropa','dragging'))}
