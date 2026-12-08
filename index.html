@@ -285,7 +285,7 @@ form.add button{height:38px;padding:0 16px}
 @media (max-width:520px){.memo.dropb{box-shadow:0 -4px 0 0 var(--accent)}.memo.dropa{box-shadow:0 4px 0 0 var(--accent)}}
 .strikebtn{margin-left:auto}
 @media (hover:none){.memo[data-memodrag]{-webkit-user-select:none;user-select:none}}
-.memotop{display:flex;justify-content:flex-end;margin-bottom:10px}
+.memotop{display:flex;justify-content:flex-end;margin:-4px 0 8px}
 .plusbtn{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(47,93,154,.3)}
 .plusbtn:hover{filter:brightness(1.1)}
 form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
@@ -538,8 +538,6 @@ function render(){
     :`${md.getFullYear()}년 ${md.getMonth()+1}월`;
   renderPeople();
   const tools=S.view==='mail'||S.view==='memo';
-  document.getElementById('people').style.display=tools?'none':'';
-  document.querySelector('.datenav').style.visibility=tools?'hidden':'';
   if(tools){
     const af=document.activeElement,dk=af&&af.dataset&&af.dataset.draft;
     let sel=null;try{sel=dk?[af.selectionStart,af.selectionEnd]:null}catch(_){}
