@@ -229,6 +229,50 @@ form.add button{height:38px;padding:0 16px}
 .col .acts button.ico{width:22px;height:22px}
 /* 아이폰: 입력칸 글씨가 16px보다 작으면 자동 확대돼 화면이 잘림 → 방지 */
 @media (hover:none){ input,select,textarea{font-size:16px!important} }
+/* ---- mail · memo ---- */
+.seg .segsep{width:1px;background:var(--line);margin:4px 4px}
+.mailwrap,.memowrap{max-width:900px}
+.mcat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
+.mcat.open{border-color:var(--accent)}
+.mhead,.mshead{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.mhead{padding:12px 14px;font-size:15px}
+.mhead b{font-weight:700}
+.mhead small{color:var(--sub);font-size:12px}
+.caret{display:inline-block;color:var(--sub);font-size:12px;transition:transform .15s;width:12px}
+.open>.mhead .caret,.open>.mshead .caret{transform:rotate(90deg);color:var(--accent)}
+.macts{margin-left:auto;display:flex;gap:4px}
+.macts button,.mbtns button,.mhead>button{height:26px;min-width:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12px;display:inline-grid;place-items:center}
+.macts button.ico{padding:0;width:26px}
+.mbtns button.pri,.mhead button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.macts button[data-m^="del"]:hover{color:var(--danger);border-color:var(--danger)}
+.minline{flex:1;min-width:0;height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;background:var(--bg)}
+.mbody{padding:0 14px 12px 34px}
+.msub{border-top:1px solid var(--line)}
+.mshead{padding:8px 0;font-size:14px}
+.mst{font-weight:500}
+.msub.open .mst{color:var(--accent)}
+.mtext{padding:2px 0 10px 20px}
+.mpre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6}
+.mbtns{display:flex;gap:6px;align-items:center;margin-top:6px}
+.hint2{font-size:11px;color:var(--sub);margin-left:4px}
+.msedit{display:flex;flex-direction:column;gap:6px;padding:8px 0 10px}
+.msedit textarea,.memo textarea,.memoadd textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font:inherit;font-size:14px;line-height:1.55;resize:vertical}
+.msubadd{margin:8px 0 0}
+.mconfirm{margin:0 14px 10px}
+.memoadd{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
+.memoadd button{padding:0 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.memogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;align-items:start}
+.memo{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.memo.editing{border-color:var(--accent)}
+.memotext{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.55;cursor:text;min-height:20px}
+.memofoot{display:flex;align-items:center;font-size:11px;color:var(--sub)}
+.memo .mconfirm{margin:0}
+@media (max-width:520px){
+  .mbody{padding:0 10px 10px 22px}
+  .mtext{padding-left:0}
+  .memogrid{grid-template-columns:minmax(0,1fr)}
+  .seg button{padding:7px 11px}
+}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -251,6 +295,9 @@ form.add button{height:38px;padding:0 16px}
       <button data-view="day" class="on">2일</button>
       <button data-view="week">주간</button>
       <button data-view="month">월간</button>
+      <span class="segsep"></span>
+      <button data-view="mail">mail</button>
+      <button data-view="memo">memo</button>
     </div>
     <div class="datenav">
       <button class="ibtn" id="prev" aria-label="이전">‹</button>
@@ -466,6 +513,18 @@ function render(){
     :S.view==='week'?`${fmtShort(ws)} ~ ${fmtShort(addDays(ws,6))}`
     :`${md.getFullYear()}년 ${md.getMonth()+1}월`;
   renderPeople();
+  const tools=S.view==='mail'||S.view==='memo';
+  document.getElementById('people').style.display=tools?'none':'';
+  document.querySelector('.datenav').style.visibility=tools?'hidden':'';
+  if(tools){
+    const af=document.activeElement,dk=af&&af.dataset&&af.dataset.draft;
+    let sel=null;try{sel=dk?[af.selectionStart,af.selectionEnd]:null}catch(_){}
+    document.getElementById('main').innerHTML=S.view==='mail'?renderMail():renderMemo();
+    const fk=S.focusDraft||dk;S.focusDraft=null;
+    if(fk){const el=[...document.querySelectorAll('[data-draft]')].find(x=>x.dataset.draft===fk);
+      if(el){el.focus();const n=el.value.length;try{if(dk===fk&&sel) el.setSelectionRange(sel[0],sel[1]);else el.setSelectionRange(n,n)}catch(_){}}}
+    return;
+  }
   const active=document.activeElement;
   const keep=active&&active.tagName==='INPUT'&&active.name==='t'?{day:active.closest('form')?.dataset.day,val:active.value}:null;
   document.getElementById('main').innerHTML=S.view==='day'?renderDay():S.view==='week'?renderWeek():renderMonth();
@@ -621,6 +680,176 @@ main.addEventListener('touchend',e=>{
 main.addEventListener('touchcancel',endTouch);
 main.addEventListener('contextmenu',e=>{if(touch&&touch.active) e.preventDefault()});
 
+/* ---------- mail · memo 탭 ---------- */
+S.mailCats={};S.mailSubs={};S.memos={};
+S.openCats=new Set();S.openSubs=new Set();
+S.mEdit=null;S.mConfirm=null;S.drafts={};S.focusDraft=null;
+const canMail=()=>S.isAdmin && !S.readOnly;
+const byOrder=(a,b)=>(a.order||0)-(b.order||0);
+const dv=(k,orig)=>esc(S.drafts[k]!==undefined?S.drafts[k]:(orig||''));
+const fmtStamp=ms=>{if(!ms) return '';const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+
+function renderMail(){
+  const ad=canMail();
+  const cats=Object.values(S.mailCats).sort(byOrder);
+  const subsOf=id=>Object.values(S.mailSubs).filter(s=>s.catId===id).sort(byOrder);
+  let h='<div class="mailwrap">';
+  if(ad) h+=`<form class="add" data-mform="cat"><input data-draft="newcat" placeholder="대분류 추가 (예: 초기소통)" value="${dv('newcat')}" maxlength="60" autocomplete="off"><button>추가</button></form>`;
+  if(!cats.length) h+=`<div class="empty">${ad?'위 입력칸에 대분류를 추가해 주세요.':'아직 등록된 메일 문구가 없습니다.'}</div>`;
+  cats.forEach(c=>{
+    const open=S.openCats.has(c.id),subs=subsOf(c.id),ek='cat:'+c.id,editing=S.mEdit===ek;
+    h+=`<section class="mcat ${open?'open':''}" data-id="${esc(c.id)}">
+      <div class="mhead" data-m="togglecat">
+        <span class="caret">▸</span>
+        ${editing
+          ?`<input class="minline" data-draft="${ek}" value="${dv(ek,c.title)}" maxlength="60"><button class="pri" data-m="savecat">저장</button><button data-m="cancel">취소</button>`
+          :`<b>${esc(c.title)}</b><small>${subs.length}</small>`}
+        ${ad&&!editing?`<span class="macts"><button class="ico" data-m="editcat" title="이름 수정">${PENCIL}</button><button class="ico" data-m="delcat" title="삭제">${XICON}</button></span>`:''}
+      </div>
+      ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(c.title)}'${subs.length?`과 중분류 ${subs.length}개를`:'를'} 삭제할까요? <button class="del solid" data-m="delcatyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
+      ${open?`<div class="mbody">${subs.map(subHTML).join('')}
+        ${!subs.length&&!ad?'<div class="empty">중분류가 없습니다.</div>':''}
+        ${ad?`<form class="add msubadd" data-mform="sub" data-cat="${esc(c.id)}"><input data-draft="newsub:${esc(c.id)}" placeholder="중분류 추가 (예: 배치도가 안 나왔을 때)" value="${dv('newsub:'+c.id)}" maxlength="80" autocomplete="off"><button>추가</button></form>`:''}
+      </div>`:''}
+    </section>`;
+  });
+  return h+'</div>';
+}
+function subHTML(s){
+  const ad=canMail(),open=S.openSubs.has(s.id),ek='sub:'+s.id,editing=S.mEdit===ek;
+  if(editing){
+    return `<div class="msub open editing" data-id="${esc(s.id)}"><div class="msedit">
+      <input class="minline" data-draft="${ek}:t" value="${dv(ek+':t',s.title)}" placeholder="중분류 이름" maxlength="80">
+      <textarea data-draft="${ek}:b" rows="8" placeholder="메일 초안 내용">${dv(ek+':b',s.body)}</textarea>
+      <div class="mbtns"><button class="pri" data-m="savesub">저장</button><button data-m="cancel">취소</button><span class="hint2">Ctrl+Enter 저장 · Esc 취소</span></div>
+    </div></div>`;
+  }
+  return `<div class="msub ${open?'open':''}" data-id="${esc(s.id)}">
+    <div class="mshead" data-m="togglesub"><span class="caret">▸</span><span class="mst">${esc(s.title)}</span>
+      ${ad?`<span class="macts"><button class="ico" data-m="editsub" title="수정">${PENCIL}</button><button class="ico" data-m="delsub" title="삭제">${XICON}</button></span>`:''}
+    </div>
+    ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(s.title)}'를 삭제할까요? <button class="del solid" data-m="delsubyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
+    ${open?`<div class="mtext">
+      ${s.body?`<div class="mpre">${esc(s.body)}</div>`:`<div class="empty">${ad?'✏ 버튼을 눌러 메일 초안을 입력해 주세요.':'내용이 없습니다.'}</div>`}
+      ${s.body?`<div class="mbtns"><button class="pri" data-m="copy">복사</button></div>`:''}
+    </div>`:''}
+  </div>`;
+}
+function renderMemo(){
+  const list=Object.values(S.memos).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  let h=`<div class="memowrap">
+    <form class="memoadd" data-mform="memo"><textarea data-draft="newmemo" rows="3" placeholder="새 메모를 입력하세요 (Ctrl+Enter로 추가)">${dv('newmemo')}</textarea><button class="pri">추가</button></form>
+    <div class="memogrid">`;
+  if(!list.length) h+='<div class="empty">아직 메모가 없습니다.</div>';
+  list.forEach(m=>{
+    const ek='memo:'+m.id;
+    if(S.mEdit===ek){
+      h+=`<div class="memo editing" data-id="${esc(m.id)}"><textarea data-draft="${ek}" rows="6">${dv(ek,m.text)}</textarea>
+        <div class="mbtns"><button class="pri" data-m="savememo">저장</button><button data-m="cancel">취소</button></div></div>`;
+    }else{
+      h+=`<div class="memo" data-id="${esc(m.id)}">
+        <div class="memotext" data-m="editmemo" title="눌러서 수정">${esc(m.text)}</div>
+        <div class="memofoot"><span>${fmtStamp(m.updatedAt)}</span><span class="macts"><button class="ico" data-m="copymemo" title="복사">⧉</button><button class="ico" data-m="editmemo" title="수정">${PENCIL}</button><button class="ico" data-m="delmemo" title="삭제">${XICON}</button></span></div>
+        ${S.mConfirm===ek?`<div class="menu mconfirm">이 메모를 삭제할까요? <button class="del solid" data-m="delmemoyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
+      </div>`;
+    }
+  });
+  return h+'</div></div>';
+}
+
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t)}
+  catch(_){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}
+  toast('복사했습니다.');
+}
+function clearDrafts(prefix){Object.keys(S.drafts).forEach(k=>{if(k===prefix||k.startsWith(prefix+':')) delete S.drafts[k]})}
+function startEdit(key,focusKey){S.mEdit=key;S.mConfirm=null;S.focusDraft=focusKey||key;render()}
+function cancelEdit(){if(S.mEdit) clearDrafts(S.mEdit);S.mEdit=null;S.mConfirm=null;render()}
+const memoRef=id=>doc(fs,'memos',S.me,'items',id);
+
+function saveSub(id){
+  const t=(S.drafts['sub:'+id+':t']??S.mailSubs[id]?.title??'').trim();
+  const b=S.drafts['sub:'+id+':b']??S.mailSubs[id]?.body??'';
+  if(!t){toast('중분류 이름을 입력해 주세요.');return}
+  updateDoc(doc(fs,'mailSubs',id),{title:t,body:b}).catch(handleErr);
+  clearDrafts('sub:'+id);S.mEdit=null;S.openSubs.add(id);render();
+}
+function saveMemo(id){
+  const t=(S.drafts['memo:'+id]??S.memos[id]?.text??'');
+  if(!t.trim()){toast('내용이 비어 있습니다. 지우려면 ✕를 눌러 주세요.');return}
+  updateDoc(memoRef(id),{text:t,updatedAt:Date.now()}).catch(handleErr);
+  clearDrafts('memo:'+id);S.mEdit=null;render();
+}
+
+main.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k) S.drafts[k]=e.target.value});
+main.addEventListener('submit',e=>{
+  const f=e.target;if(!f.dataset.mform) return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const kind=f.dataset.mform;
+  if(kind==='cat'){
+    const v=(S.drafts.newcat||'').trim();if(!v||!canMail()) return;
+    const id=newId();setDoc(doc(fs,'mailCats',id),{title:v,order:Date.now()}).catch(handleErr);
+    delete S.drafts.newcat;S.openCats.add(id);S.focusDraft='newsub:'+id;render();
+  }else if(kind==='sub'){
+    const cat=f.dataset.cat,k='newsub:'+cat,v=(S.drafts[k]||'').trim();if(!v||!canMail()) return;
+    const id=newId();setDoc(doc(fs,'mailSubs',id),{catId:cat,title:v,body:'',order:Date.now()}).catch(handleErr);
+    delete S.drafts[k];S.openSubs.add(id);S.mailSubs[id]={id,catId:cat,title:v,body:'',order:Date.now()};
+    startEdit('sub:'+id,'sub:'+id+':b');
+  }else if(kind==='memo'){
+    const v=S.drafts.newmemo||'';if(!v.trim()) return;
+    const id=newId(),now=Date.now();setDoc(memoRef(id),{text:v,createdAt:now,updatedAt:now}).catch(handleErr);
+    delete S.drafts.newmemo;S.focusDraft='newmemo';render();
+  }
+},true);
+main.addEventListener('keydown',e=>{
+  const k=e.target.dataset&&e.target.dataset.draft;if(!k) return;
+  if(e.key==='Escape'&&S.mEdit){e.preventDefault();cancelEdit();return}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
+    e.preventDefault();
+    if(k==='newmemo'){e.target.form.requestSubmit();return}
+    if(k.startsWith('memo:')) return saveMemo(k.slice(5));
+    if(k.startsWith('sub:')) return saveSub(k.split(':')[1]);
+  }
+  if(e.key==='Enter'&&e.target.tagName==='INPUT'&&k.startsWith('cat:')){e.preventDefault();main.querySelector('[data-m="savecat"]')?.click()}
+  if(e.key==='Enter'&&e.target.tagName==='INPUT'&&/^sub:.*:t$/.test(k)){e.preventDefault();saveSub(k.split(':')[1])}
+});
+main.addEventListener('click',e=>{
+  if(S.view!=='mail'&&S.view!=='memo') return;
+  if(e.target.closest('input,textarea')) return;
+  const b=e.target.closest('[data-m]');if(!b) return;
+  const act=b.dataset.m;
+  const catEl=b.closest('.mcat'),subEl=b.closest('.msub'),memoEl=b.closest('.memo');
+  const cid=catEl&&catEl.dataset.id,sid=subEl&&subEl.dataset.id,mid=memoEl&&memoEl.dataset.id;
+  switch(act){
+    case 'togglecat':S.openCats.has(cid)?S.openCats.delete(cid):S.openCats.add(cid);render();break;
+    case 'togglesub':S.openSubs.has(sid)?S.openSubs.delete(sid):S.openSubs.add(sid);render();break;
+    case 'cancel':cancelEdit();break;
+    case 'editcat':startEdit('cat:'+cid);break;
+    case 'savecat':{const v=(S.drafts['cat:'+cid]??S.mailCats[cid]?.title??'').trim();if(!v) return;
+      updateDoc(doc(fs,'mailCats',cid),{title:v}).catch(handleErr);clearDrafts('cat:'+cid);S.mEdit=null;render();break}
+    case 'delcat':S.mConfirm='cat:'+cid;S.mEdit=null;render();break;
+    case 'delcatyes':{Object.values(S.mailSubs).filter(s=>s.catId===cid).forEach(s=>deleteDoc(doc(fs,'mailSubs',s.id)).catch(handleErr));
+      deleteDoc(doc(fs,'mailCats',cid)).catch(handleErr);S.mConfirm=null;toast('삭제했습니다.');render();break}
+    case 'editsub':S.openSubs.add(sid);startEdit('sub:'+sid,'sub:'+sid+':b');break;
+    case 'savesub':saveSub(sid);break;
+    case 'delsub':S.mConfirm='sub:'+sid;S.mEdit=null;render();break;
+    case 'delsubyes':deleteDoc(doc(fs,'mailSubs',sid)).catch(handleErr);S.mConfirm=null;toast('삭제했습니다.');render();break;
+    case 'copy':copyText(S.mailSubs[sid]?.body||'');break;
+    case 'editmemo':startEdit('memo:'+mid);break;
+    case 'savememo':saveMemo(mid);break;
+    case 'copymemo':copyText(S.memos[mid]?.text||'');break;
+    case 'delmemo':S.mConfirm='memo:'+mid;S.mEdit=null;render();break;
+    case 'delmemoyes':deleteDoc(memoRef(mid)).catch(handleErr);S.mConfirm=null;toast('삭제했습니다.');render();break;
+  }
+});
+function subscribeMailMemo(){
+  const toMap=snap=>{const m={};snap.forEach(d=>{m[d.id]={id:d.id,...d.data()}});return m};
+  const rer=()=>{if(S.view==='mail'||S.view==='memo') render()};
+  onSnapshot(collection(fs,'mailCats'),s=>{S.mailCats=toMap(s);rer()},e=>console.error(e));
+  onSnapshot(collection(fs,'mailSubs'),s=>{S.mailSubs=toMap(s);rer()},e=>console.error(e));
+  onSnapshot(collection(fs,'memos',S.me,'items'),s=>{S.memos=toMap(s);rer()},e=>console.error(e));
+}
+
 /* 자정이 지나거나 다시 화면을 열면 날짜 갱신 + 자동 넘김 */
 function checkDayChange(){
   const t=today();
@@ -729,6 +958,7 @@ async function start(u){
     S.members.forEach(subscribeItems);subscribeItems(S.me);
     renderAdmin();render();
   },e=>{clearTimeout(timer);setSync('off','연결 끊김');console.error(e)});
+  subscribeMailMemo();
   if(S.isAdmin) onSnapshot(doc(fs,'config','access'),s=>{S.access=s.exists()?s.data():{allowed:[]};renderAdmin();render()});
 }
 
