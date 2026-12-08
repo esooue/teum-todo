@@ -289,6 +289,11 @@ form.add button{height:38px;padding:0 16px}
 .plusbtn{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(47,93,154,.3)}
 .plusbtn:hover{filter:brightness(1.1)}
 form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
+.segs{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seg2{background:transparent;border-style:dashed;border-color:#c9ccd2}
+.seg2 button{display:inline-flex;align-items:center;gap:5px}
+.seg2 button.on{background:var(--ink);color:#fff}
+@media (max-width:520px){.segs{gap:8px;align-self:flex-start}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -307,13 +312,16 @@ form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
   <div id="banner"></div>
   <nav class="people" id="people"></nav>
   <div class="bar">
-    <div class="seg">
-      <button data-view="day" class="on">2일</button>
-      <button data-view="week">주간</button>
-      <button data-view="month">월간</button>
-      <span class="segsep"></span>
-      <button data-view="mail">mail</button>
-      <button data-view="memo">memo</button>
+    <div class="segs">
+      <div class="seg">
+        <button data-view="day" class="on">2일</button>
+        <button data-view="week">주간</button>
+        <button data-view="month">월간</button>
+      </div>
+      <div class="seg seg2">
+        <button data-view="mail"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>mail</button>
+        <button data-view="memo"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/></svg>memo</button>
+      </div>
     </div>
     <div class="datenav">
       <button class="ibtn" id="prev" aria-label="이전">‹</button>
@@ -549,7 +557,7 @@ function render(){
 }
 
 /* ---------- 이벤트 ---------- */
-document.querySelector('.seg').addEventListener('click',e=>{
+document.querySelector('.segs').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b) return;S.view=b.dataset.view;S.openMenu=null;render();
 });
 function shiftMonth(s,n){const d=parse(s);return ymd(new Date(d.getFullYear(),d.getMonth()+n,1))}
