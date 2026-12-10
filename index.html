@@ -307,6 +307,9 @@ form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
 .msub.dropa{box-shadow:inset 0 -3px 0 0 var(--accent)}
 @media (hover:none){.mhead[data-mdrag],.mshead[data-mdrag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 [data-dblm]{cursor:text;touch-action:manipulation}
+/* 수정 칸을 원래 보기와 같은 모양·크기로 */
+.msedit textarea{padding:10px 12px;line-height:1.6;font-size:14px;min-height:120px;resize:none;overflow:hidden;background:var(--bg);border-color:var(--accent)}
+.memo.editing textarea{padding:6px 8px;line-height:1.55;font-size:14px;min-height:90px;resize:none;overflow:hidden}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -559,6 +562,7 @@ function render(){
     const af=document.activeElement,dk=af&&af.dataset&&af.dataset.draft;
     let sel=null;try{sel=dk?[af.selectionStart,af.selectionEnd]:null}catch(_){}
     document.getElementById('main').innerHTML=S.view==='mail'?renderMail():renderMemo();
+    document.querySelectorAll('#main textarea').forEach(autoGrow);
     const fk=S.focusDraft||dk;S.focusDraft=null;
     if(fk){const el=[...document.querySelectorAll('[data-draft]')].find(x=>x.dataset.draft===fk);
       if(el){el.focus();const n=el.value.length;try{if(dk===fk&&sel) el.setSelectionRange(sel[0],sel[1]);else el.setSelectionRange(n,n)}catch(_){}}}
@@ -947,6 +951,8 @@ function saveSub(id){
   clearDrafts('sub:'+id);S.mEdit=null;S.openSubs.add(id);render();
 }
 
+function autoGrow(el){el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
+main.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA') autoGrow(e.target);});
 main.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k) S.drafts[k]=e.target.value});
 main.addEventListener('submit',e=>{
   const f=e.target;if(!f.dataset.mform) return;
