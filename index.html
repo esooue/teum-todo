@@ -306,6 +306,7 @@ form.add button.plusin{width:38px;padding:0;display:grid;place-items:center}
 .msub.dropb{box-shadow:inset 0 3px 0 0 var(--accent)}
 .msub.dropa{box-shadow:inset 0 -3px 0 0 var(--accent)}
 @media (hover:none){.mhead[data-mdrag],.mshead[data-mdrag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+[data-dblm]{cursor:text;touch-action:manipulation}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -773,7 +774,7 @@ function subHTML(s){
     </div>
     ${S.mConfirm===ek?`<div class="menu mconfirm">'${esc(s.title)}'를 삭제할까요? <button class="del solid" data-m="delsubyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
     ${open?`<div class="mtext">
-      ${s.body?`<div class="mpre">${esc(s.body)}</div>`:`<div class="empty">${ad?'✏ 버튼으로 내용을 입력해 주세요.':'내용이 없습니다.'}</div>`}
+      ${s.body?`<div class="mpre" ${ad?'data-dblm="editsub" title="더블클릭해서 수정"':''}>${esc(s.body)}</div>`:`<div class="empty">${ad?'✏ 버튼으로 내용을 입력해 주세요.':'내용이 없습니다.'}</div>`}
       ${s.body?`<div class="mbtns"><button class="pri" data-m="copy">복사</button></div>`:''}
     </div>`:''}
   </div>`;
@@ -800,8 +801,8 @@ function renderMemo(){
           <span class="fmtbtns"><button data-m="bold" title="선택한 글자(없으면 커서가 있는 줄)를 굵게"><b>굵게</b></button><button data-m="strike" title="선택한 글자(없으면 커서가 있는 줄)에 취소선"><s>취소선</s></button></span></div></div>`;
     }else{
       h+=`<div class="memo" data-id="${esc(m.id)}" draggable="true" data-memodrag="1">
-        ${m.title?`<div class="memotitle" data-m="editmemo">${esc(m.title)}</div>`:''}
-        ${m.text?`<div class="memotext" data-m="editmemo" title="눌러서 수정">${fmtMemo(m.text)}</div>`:''}
+        ${m.title?`<div class="memotitle" data-dblm="editmemo">${esc(m.title)}</div>`:''}
+        ${m.text?`<div class="memotext" data-dblm="editmemo" title="더블클릭해서 수정">${fmtMemo(m.text)}</div>`:''}
         <div class="memofoot"><span>${fmtStamp(m.updatedAt)}</span><span class="macts"><button class="ico" data-m="copymemo" title="복사">⧉</button><button class="ico" data-m="editmemo" title="수정">${PENCIL}</button><button class="ico" data-m="delmemo" title="삭제">${XICON}</button></span></div>
         ${S.mConfirm===ek?`<div class="menu mconfirm">이 메모를 삭제할까요? <button class="del solid" data-m="delmemoyes">삭제</button><button data-m="cancel">취소</button></div>`:''}
       </div>`;
@@ -1111,6 +1112,14 @@ main.addEventListener('touchend',e=>{
 });
 main.addEventListener('touchcancel',endMailTouch);
 
+// mail 내용·memo: 더블클릭하면 수정
+main.addEventListener('dblclick',e=>{
+  if(S.view!=='mail'&&S.view!=='memo') return;
+  const t=e.target.closest('[data-dblm]');if(!t) return;
+  e.preventDefault();window.getSelection&&window.getSelection().removeAllRanges();
+  if(t.dataset.dblm==='editsub'){const sid=t.closest('.msub')?.dataset.id;if(sid&&canMail()){S.openSubs.add(sid);startEdit('sub:'+sid,'sub:'+sid+':b')}}
+  else if(t.dataset.dblm==='editmemo'){const mid=t.closest('.memo')?.dataset.id;if(mid) startEdit('memo:'+mid)}
+});
 /* 자정이 지나거나 다시 화면을 열면 날짜 갱신 + 자동 넘김 */
 function checkDayChange(){
   const t=today();
